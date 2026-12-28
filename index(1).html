@@ -1,0 +1,26 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InTelegram</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#e9eff5;color:#172536;font:16px system-ui}main{max-width:560px;margin:auto;padding:16px}h1{color:#1684cc}section{background:white;padding:16px;border-radius:16px;margin:12px 0}input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #b9c9d5;width:100%;margin:5px 0}button{background:#1684cc;color:white;border:0;cursor:pointer}button.alt{background:#e2ebf3;color:#172536}#messages{height:38vh;overflow:auto;display:flex;flex-direction:column;gap:8px}.msg{padding:9px 12px;background:#e5edf4;border-radius:12px;max-width:85%;overflow-wrap:anywhere}.mine{align-self:flex-end;background:#c9e9ff}small{display:block;color:#526478}#status{color:#a12b28;white-space:pre-wrap}[hidden]{display:none!important}</style>
+<main><h1>InTelegram</h1><p id="status" role="status"></p>
+<section id="auth"><h2>Giriş / Kayıt</h2><input id="email" type="email" placeholder="E-posta" autocomplete="email"><input id="pass" type="password" placeholder="Şifre (en az 6 karakter)" autocomplete="current-password"><button id="login">Giriş yap</button><button id="register" class="alt">Kayıt ol</button></section>
+<section id="profile" hidden><h2>Profil oluştur</h2><input id="name" placeholder="İsim"><input id="username" placeholder="Kullanıcı adı (3-20 harf, rakam, _) "><button id="save">Kaydet</button></section>
+<section id="app" hidden><div id="me"></div><button id="logout" class="alt">Çıkış yap</button><h2>Özel mesaj</h2><input id="target" placeholder="Karşı tarafın kullanıcı adı"><button id="open">Sohbeti aç</button><h3 id="chatTitle"></h3><div id="messages"></div><form id="sendForm" hidden><input id="message" maxlength="2000" placeholder="Mesaj yaz"><button>Gönder</button></form></section></main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getDatabase,ref,get,set,runTransaction,push,onChildAdded,query,limitToLast} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
+// Firebase konsolundaki firebaseConfig nesnesinin tamamıyla değiştir.
+const firebaseConfig={apiKey:'BURAYA_API_KEY',authDomain:'BURAYA_AUTH_DOMAIN',databaseURL:'BURAYA_DATABASE_URL',projectId:'BURAYA_PROJECT_ID',appId:'BURAYA_APP_ID'};
+const $=id=>document.getElementById(id), status=t=>{$('status').textContent=t}, fail=e=>status(e.message||String(e));
+if(firebaseConfig.apiKey.startsWith('BURAYA')){status('Önce index.html içindeki firebaseConfig bilgilerini doldur.');}else{
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);let uid=null,peer=null,room=null,unsub=null;
+const show=(a,b,c)=>{ $('auth').hidden=!a;$('profile').hidden=!b;$('app').hidden=!c;};
+const run=fn=>async e=>{e?.preventDefault();status('');try{await fn()}catch(err){fail(err)}};
+$('login').onclick=run(()=>signInWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value));
+$('register').onclick=run(()=>createUserWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value));
+$('logout').onclick=run(()=>signOut(auth));
+onAuthStateChanged(auth,async user=>{try{if(unsub){unsub();unsub=null}room=null;peer=null;$('messages').replaceChildren();$('sendForm').hidden=true;$('chatTitle').textContent='';uid=user?.uid||null;if(!user){show(true,false,false);return}const snap=await get(ref(db,'profiles/'+uid));if(auth.currentUser?.uid!==uid)return;if(snap.exists()){const p=snap.val();$('me').textContent=p.name+' (@'+p.username+')';show(false,false,true)}else show(false,true,false)}catch(e){fail(e)}});
+$('save').onclick=run(async()=>{const name=$('name').value.trim(),username=$('username').value.trim().toLowerCase();if(!name||name.length>60||!/^[a-z0-9_]{3,20}$/.test(username))throw Error('İsim ve geçerli kullanıcı adı gir.');const result=await runTransaction(ref(db,'usernames/'+username),v=>v===null||v===uid?uid:undefined);if(!result.committed)throw Error('Kullanıcı adı dolu.');await set(ref(db,'profiles/'+uid),{name,username});$('me').textContent=name+' (@'+username+')';show(false,false,true)});
+$('open').onclick=run(async()=>{const name=$('target').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(name))throw Error('Geçerli kullanıcı adı gir.');const s=await get(ref(db,'usernames/'+name));if(!s.exists())throw Error('Kullanıcı bulunamadı.');const other=s.val();if(other===uid)throw Error('Kendinle sohbet açamazsın.');if(unsub)unsub();peer=other;room=[uid,peer].sort().join('_');$('messages').replaceChildren();$('chatTitle').textContent='@'+name;$('sendForm').hidden=false;unsub=onChildAdded(query(ref(db,'messages/'+room),limitToLast(100)),s=>{const m=s.val(),el=document.createElement('div');el.className='msg'+(m.sender===uid?' mine':'');el.textContent=m.text;$('messages').append(el);$('messages').scrollTop=$('messages').scrollHeight},fail)});
+$('sendForm').onsubmit=run(async()=>{const text=$('message').value.trim();if(!room||!text)return;await push(ref(db,'messages/'+room),{sender:uid,text});$('message').value=''});
+}
+</script></html>
