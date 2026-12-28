@@ -9,7 +9,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {getDatabase,ref,get,set,runTransaction,push,onChildAdded,query,limitToLast} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
 // Firebase konsolundaki firebaseConfig nesnesinin tamamıyla değiştir.
-const firebaseConfig={apiKey:'BURAYA_API_KEY',authDomain:'BURAYA_AUTH_DOMAIN',databaseURL:'BURAYA_DATABASE_URL',projectId:'BURAYA_PROJECT_ID',appId:'BURAYA_APP_ID'};
+const firebaseConfig={apiKey:'AIzaSyDzgCmNr5rUJsp2nY1nxahjEK3V_2QJSWQ',authDomain:'intelegram-1df45.firebaseapp.com',databaseURL:'https://intelegram-1df45-default-rtdb.europe-west1.firebasedatabase.app',projectId:'intelegram-1df45',appId:'1:589813441828:web:da344d91f44c4db64fffb1'};
 const $=id=>document.getElementById(id), status=t=>{$('status').textContent=t}, fail=e=>status(e.message||String(e));
 if(firebaseConfig.apiKey.startsWith('BURAYA')){status('Önce index.html içindeki firebaseConfig bilgilerini doldur.');}else{
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);let uid=null,peer=null,room=null,unsub=null;
